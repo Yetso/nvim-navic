@@ -156,11 +156,7 @@ function M.setup(opts)
 		config.click = opts.click
 	end
 	if opts.format_text ~= nil then
-		if vim.fn.has("nvim-0.11") == 1 then
-			vim.validate("format_text", opts.format_text, "function")
-		else
-			vim.validate({ format_text = { opts.format_text, "f" } })
-		end
+		vim.validate("format_text", opts.format_text, "function")
 		config.format_text = opts.format_text
 	end
 end
@@ -372,7 +368,7 @@ function M.attach(client, bufnr)
 
 	local navic_augroup = vim.api.nvim_create_augroup("navic", { clear = false })
 	vim.api.nvim_clear_autocmds({
-		buffer = bufnr,
+		buf = bufnr,
 		group = navic_augroup,
 	})
 	vim.api.nvim_create_autocmd({ "InsertLeave", "BufEnter", "CursorHold" }, {
@@ -391,7 +387,7 @@ function M.attach(client, bufnr)
 			lib.update_context(bufnr)
 		end,
 		group = navic_augroup,
-		buffer = bufnr,
+		buf = bufnr,
 	})
 	if not config.lazy_update_context then
 		vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
@@ -401,7 +397,7 @@ function M.attach(client, bufnr)
 				end
 			end,
 			group = navic_augroup,
-			buffer = bufnr,
+			buf = bufnr,
 		})
 	end
 	vim.api.nvim_create_autocmd("BufDelete", {
@@ -409,7 +405,7 @@ function M.attach(client, bufnr)
 			lib.clear_buffer_data(bufnr)
 		end,
 		group = navic_augroup,
-		buffer = bufnr,
+		buf = bufnr,
 	})
 
 	-- First call

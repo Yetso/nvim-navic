@@ -5,7 +5,7 @@ Named after the Indian satellite navigation system.
 
 Requires :
 - nvim-lspconfig: `https://github.com/neovim/nvim-lspconfig`
-- Neovim: 0.7 or above
+- Neovim: 0.13 or above
 
 =============================================================================
 CONTENTS                                                     *navic-components*

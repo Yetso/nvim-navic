@@ -9,7 +9,7 @@ Named after the Indian satellite navigation system.
 
 ## ⚡️ Requirements
 
-* Neovim >= 0.7.0
+* Neovim >= 0.13.0
 * [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig)
 
 ## 📦 Installation

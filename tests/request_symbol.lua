@@ -1,4 +1,4 @@
--- Run from the repository root with Neovim 0.11+:
+-- Run from the repository root with Neovim 0.13+:
 -- nvim --headless -u NONE -i NONE --cmd 'set rtp^=.' -l tests/request_symbol.lua
 local lib = require("nvim-navic.lib")
 local target = vim.api.nvim_create_buf(true, false)

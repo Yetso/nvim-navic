@@ -260,14 +260,7 @@ function M.request_symbol(for_buf, handler, client, file_uri, retry_count)
 		textDocument_argument = { uri = file_uri }
 	end
 
-	local function request(...)
-		if vim.fn.has('nvim-0.11') == 1 then
-			client:request(...)
-		else
-			client.request(...)
-		end
-	end
-    request("textDocument/documentSymbol", { textDocument = textDocument_argument }, function(err, symbols, _)
+    client:request("textDocument/documentSymbol", { textDocument = textDocument_argument }, function(err, symbols, _)
         if err ~= nil and vim.api.nvim_buf_is_valid(for_buf) then
             vim.defer_fn(function()
                 M.request_symbol(for_buf, handler, client, file_uri, retry_count-1)
