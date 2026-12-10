@@ -334,7 +334,24 @@ end
 local awaiting_lsp_response = {}
 local function lsp_callback(for_buf, symbols)
 	awaiting_lsp_response[for_buf] = false
+	-- Ignore a late answer for a buffer navic has detached from
+	if not vim.api.nvim_buf_is_valid(for_buf) or vim.b[for_buf].navic_client_id == nil then
+		return
+	end
 	lib.update_data(for_buf, symbols)
+	-- Without this, the context stays empty (or follows the old symbols) until the cursor moves
+	if for_buf == vim.api.nvim_get_current_buf() then
+		lib.update_context(for_buf)
+		vim.api.nvim__redraw({ buf = for_buf, winbar = true, statusline = true })
+	end
+end
+
+local function detach(bufnr, augroup)
+	vim.api.nvim_clear_autocmds({ buf = bufnr, group = augroup })
+	vim.b[bufnr].navic_client_id = nil
+	vim.b[bufnr].navic_client_name = nil
+	lib.clear_buffer_data(bufnr)
+	awaiting_lsp_response[bufnr] = nil
 end
 
 function M.attach(client, bufnr)
@@ -380,7 +397,7 @@ function M.attach(client, bufnr)
 			end
 		end,
 		group = navic_augroup,
-		buffer = bufnr,
+		buf = bufnr,
 	})
 	vim.api.nvim_create_autocmd("CursorHold", {
 		callback = function()
@@ -403,6 +420,15 @@ function M.attach(client, bufnr)
 	vim.api.nvim_create_autocmd("BufDelete", {
 		callback = function()
 			lib.clear_buffer_data(bufnr)
+		end,
+		group = navic_augroup,
+		buf = bufnr,
+	})
+	vim.api.nvim_create_autocmd("LspDetach", {
+		callback = function(args)
+			if args.data.client_id == client.id then
+				detach(bufnr, navic_augroup)
+			end
 		end,
 		group = navic_augroup,
 		buf = bufnr,
