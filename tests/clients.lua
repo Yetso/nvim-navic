@@ -70,9 +70,23 @@ vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "local function f()", "end" })
 
 -- A late answer from the client navic was replaced with is ignored
 start("other", bufnr)
-start("preferred", bufnr)
+local preferred = start("preferred", bufnr)
 reply("preferred", "from preferred")
 reply("other", "from other")
 assert(context(bufnr) == "from preferred", "used the symbols of the replaced client")
+
+-- When it detaches, navic falls back to the other client
+vim.lsp.buf_detach_client(bufnr, preferred)
+assert(vim.b[bufnr].navic_client_name == "other", "did not fall back to the other client")
+reply("other", "from other")
+assert(context(bufnr) == "from other", "did not use the symbols of the other client")
+
+-- Also when the server stops
+preferred = start("preferred", bufnr)
+reply("preferred", "from preferred")
+vim.lsp.get_client_by_id(preferred):stop()
+assert(vim.wait(1000, function()
+	return vim.b[bufnr].navic_client_name == "other"
+end), "did not fall back to the other client after the server stopped")
 
 print("PASS: navic follows the clients attached to the buffer")

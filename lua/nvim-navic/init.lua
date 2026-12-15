@@ -120,6 +120,8 @@ function M.setup(opts)
 	end
 
 	if opts.lsp ~= nil and opts.lsp.auto_attach then
+		config.lsp.auto_attach = true
+		config.lsp.preference = opts.lsp.preference
 		setup_auto_attach(opts)
 	end
 
@@ -347,12 +349,39 @@ local function lsp_callback(for_buf, symbols, client_id)
 	end
 end
 
-local function detach(bufnr, augroup)
+-- With auto_attach, attach to another client of the buffer that provides
+-- symbols, in the order of the preference option, else the oldest one
+local function attach_other_client(bufnr, detached_id)
+	local rank = {}
+	for i, name in ipairs(config.lsp.preference or {}) do
+		rank[name] = i
+	end
+	local function before(a, b)
+		local rank_a, rank_b = rank[a.name] or math.huge, rank[b.name] or math.huge
+		return rank_a < rank_b or (rank_a == rank_b and a.id < b.id)
+	end
+	local best
+	for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
+		if client.id ~= detached_id and client.server_capabilities.documentSymbolProvider then
+			if not best or before(client, best) then
+				best = client
+			end
+		end
+	end
+	if best then
+		M.attach(best, bufnr)
+	end
+end
+
+local function detach(bufnr, augroup, client_id)
 	vim.api.nvim_clear_autocmds({ buf = bufnr, group = augroup })
 	vim.b[bufnr].navic_client_id = nil
 	vim.b[bufnr].navic_client_name = nil
 	lib.clear_buffer_data(bufnr)
 	awaiting_lsp_response[bufnr] = nil
+	if config.lsp.auto_attach then
+		attach_other_client(bufnr, client_id)
+	end
 end
 
 function M.attach(client, bufnr)
@@ -428,7 +457,7 @@ function M.attach(client, bufnr)
 	vim.api.nvim_create_autocmd("LspDetach", {
 		callback = function(args)
 			if args.data.client_id == client.id then
-				detach(bufnr, navic_augroup)
+				detach(bufnr, navic_augroup, client.id)
 			end
 		end,
 		group = navic_augroup,
