@@ -332,12 +332,13 @@ function M.get_location(opts, bufnr)
 end
 
 local awaiting_lsp_response = {}
-local function lsp_callback(for_buf, symbols)
-	awaiting_lsp_response[for_buf] = false
-	-- Ignore a late answer for a buffer navic has detached from
-	if not vim.api.nvim_buf_is_valid(for_buf) or vim.b[for_buf].navic_client_id == nil then
+local function lsp_callback(for_buf, symbols, client_id)
+	-- Ignore a late answer for a buffer navic has detached from, or from a
+	-- client it has been replaced with (the request of the new one is pending)
+	if not vim.api.nvim_buf_is_valid(for_buf) or vim.b[for_buf].navic_client_id ~= client_id then
 		return
 	end
+	awaiting_lsp_response[for_buf] = false
 	lib.update_data(for_buf, symbols)
 	-- Without this, the context stays empty (or follows the old symbols) until the cursor moves
 	if for_buf == vim.api.nvim_get_current_buf() then

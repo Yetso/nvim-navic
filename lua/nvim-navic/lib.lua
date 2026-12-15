@@ -242,12 +242,12 @@ function M.parse(symbols)
 	return root_node
 end
 
--- Make request to lsp server
+-- Make request to lsp server. `handler` is called with (for_buf, symbols, client_id).
 function M.request_symbol(for_buf, handler, client, file_uri, retry_count)
 	if retry_count == nil then
 		retry_count = 10
 	elseif retry_count == 0 then
-		handler(for_buf, {})
+		handler(for_buf, {}, client.id)
 		return
 	end
 
@@ -266,9 +266,9 @@ function M.request_symbol(for_buf, handler, client, file_uri, retry_count)
                 M.request_symbol(for_buf, handler, client, file_uri, retry_count-1)
             end, 750)
         elseif symbols == nil and vim.api.nvim_buf_is_valid(for_buf) then
-            handler(for_buf, {})
+            handler(for_buf, {}, client.id)
         elseif symbols ~= nil and vim.api.nvim_buf_is_loaded(for_buf) then
-            handler(for_buf, symbols)
+            handler(for_buf, symbols, client.id)
         end
     end, for_buf)
 end
