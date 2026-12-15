@@ -19,16 +19,16 @@ navic.attach(client, bufnr)
 assert(requests == 1, "attach did not request symbols")
 
 -- Events while the first response is pending must not send another request.
-vim.api.nvim_exec_autocmds("BufEnter", { buffer = bufnr })
+vim.api.nvim_exec_autocmds("BufEnter", { buf = bufnr })
 assert(requests == 1, "duplicate request while the first one is pending")
 
 -- Without changes to the buffer, the answer is still up to date.
 callback(nil, {})
-vim.api.nvim_exec_autocmds("BufEnter", { buffer = bufnr })
+vim.api.nvim_exec_autocmds("BufEnter", { buf = bufnr })
 assert(requests == 1, "re-requested symbols for an unchanged buffer")
 
 -- After a change, symbols are requested again.
 vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "const a = 1" })
-vim.api.nvim_exec_autocmds("InsertLeave", { buffer = bufnr })
+vim.api.nvim_exec_autocmds("InsertLeave", { buf = bufnr })
 assert(requests == 2, "did not request symbols after a change")
 print("PASS: attach sends one request until the buffer changes")

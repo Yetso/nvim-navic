@@ -3,7 +3,7 @@
 local lib = require("nvim-navic.lib")
 local target = vim.api.nvim_create_buf(true, false)
 vim.api.nvim_buf_set_name(target, vim.fn.tempname() .. ".ts")
-local expected_uri = vim.uri_from_bufnr(target)
+local expected_uri = vim.uri.from_buf(target)
 local requests = {}
 local callback
 local client = {
