@@ -429,7 +429,8 @@ function M.attach(client, bufnr)
 		group = navic_augroup,
 		buf = bufnr,
 	})
-	vim.api.nvim_create_autocmd("CursorHold", {
+	-- BufEnter: symbols may have arrived while the buffer was not the current one
+	vim.api.nvim_create_autocmd({ "CursorHold", "BufEnter" }, {
 		callback = function()
 			lib.update_context(bufnr)
 		end,

@@ -89,4 +89,11 @@ assert(vim.wait(1000, function()
 	return vim.b[bufnr].navic_client_name == "other"
 end), "did not fall back to the other client after the server stopped")
 
+-- Symbols that arrive while another buffer is current are shown on return
+local other_buf = vim.api.nvim_create_buf(true, false)
+vim.api.nvim_set_current_buf(other_buf)
+reply("other", "from background")
+vim.api.nvim_set_current_buf(bufnr)
+assert(context(bufnr) == "from background", "context not updated when entering the buffer")
+
 print("PASS: navic follows the clients attached to the buffer")
