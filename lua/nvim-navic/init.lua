@@ -362,7 +362,11 @@ local function attach_other_client(bufnr, detached_id)
 	end
 	local best
 	for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-		if client.id ~= detached_id and client.server_capabilities.documentSymbolProvider then
+		if
+			client.id ~= detached_id
+			and not client:is_stopped()
+			and client.server_capabilities.documentSymbolProvider
+		then
 			if not best or before(client, best) then
 				best = client
 			end
@@ -380,7 +384,17 @@ local function detach(bufnr, augroup, client_id)
 	lib.clear_buffer_data(bufnr)
 	awaiting_lsp_response[bufnr] = nil
 	if config.lsp.auto_attach then
-		attach_other_client(bufnr, client_id)
+		-- Deferred, so that when every client detaches (buffer unloaded, all clients stopped) the
+		-- other clients are gone by then, instead of attaching to each of them in turn
+		vim.schedule(function()
+			if
+				vim.v.exiting == vim.NIL
+				and vim.api.nvim_buf_is_loaded(bufnr)
+				and vim.b[bufnr].navic_client_id == nil -- not attached in the meantime
+			then
+				attach_other_client(bufnr, client_id)
+			end
+		end)
 	end
 end
 
